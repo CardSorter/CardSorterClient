@@ -170,6 +170,9 @@ const GamifiedList: React.FC = () => {
   const totalCards = unsortedCards.length;
   const shadowSpreadDelay = totalCards * 30;
 
+  const totalCards = unsortedCards.length;
+  const shadowSpreadDelay = totalCards * 30;
+
   useEffect(() => {
     setPhase("stacked");
 
