@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from "react-redux";
 import * as uiAction from "actions/sorting/uiAction";
 import { useTranslations } from "next-intl";
 import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
 import styles from "./GamifiedSortingHeader.module.scss";
 import ProgressCount from "../ProgressBar/ProgressCount";
+import { Icon, InputAdornment } from "@mui/material";
 
 const GamifiedSortingHeader = () => {
   const t = useTranslations("SortingHeader");
@@ -19,6 +21,9 @@ const GamifiedSortingHeader = () => {
   );
   const userComment = useSelector(
     (state: StateSchema) => state.sortingUi.userComment,
+  );
+  const cardSearchQuery = useSelector(
+    (state: StateSchema) => state.sortingUi.cardSearchQuery,
   );
 
   // Dispatch
@@ -108,6 +113,26 @@ const GamifiedSortingHeader = () => {
     >
       <h1 className={styles.logo}>Card Sorter</h1>
       <div className={styles.btnContainer}>
+        <TextField
+          size="small"
+          type="search"
+          value={cardSearchQuery}
+          placeholder={t("search cards")}
+          slotProps={{
+            htmlInput: { "aria-label": t("search cards") },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <span className="material-symbols-outlined">search</span>
+                </InputAdornment>
+              ),
+            },
+          }}
+          sx={{ width: 220 }}
+          onChange={(event) =>
+            dispatch(uiAction.setCardSearchQuery(event.target.value))
+          }
+        />
         <ProgressCount />
         <Button variant="text" onClick={onShowAllClick}>
           {t("show all")}
@@ -118,12 +143,10 @@ const GamifiedSortingHeader = () => {
         <Button variant="text" onClick={onDescriptionClick}>
           {t("show description")}
         </Button>
-
         {/* <button className="undo"></button> */}
         {/*<button className="help"></button>*/}
         {/* </div>
       <div className={styles.btnContainer}> */}
-
         <Button variant="outlined" onClick={onCommentClick}>
           {t("add comment")}
         </Button>

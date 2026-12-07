@@ -15,9 +15,13 @@
 /* This panel splits the screen into two pieces */
 #main-panel {
   display: flex;
+  background-color: #f0f0f0a8;
   flex-direction: column;
   flex-grow: 1;
   position: relative;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
 }
 
 .all-list {
@@ -59,6 +63,28 @@
   transition: all 1.5s ease-in 1.5s;
 }
 
+.list-wrapper {
+  display: flex;
+  perspective: 1000px;
+  z-index: 10;
+  justify-content: flex-start;
+  position: fixed;
+  bottom: 0;
+  align-items: flex-end;
+  list-style: none;
+  margin: 0;
+  margin-left: 2px;
+  // padding: 10px 20px;
+  height: 100%;
+  max-height: 17rem;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  // padding: var.$spacing-md;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
 ul#list {
   display: flex;
   background-color: #f0f0f000;
@@ -70,14 +96,14 @@ ul#list {
   align-items: flex-end;
   list-style: none;
   margin: 0;
-  margin-left: 2px;
+  // margin-left: 2px;
   padding: 10px 20px;
   height: 100%;
   max-height: 17rem;
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: var.$spacing-md;
+  // padding: var.$spacing-md;
   pointer-events: none;
   scrollbar-width: none;
 }
@@ -133,7 +159,7 @@ ul#list.deck > * {
 }
 
 ul#list > * > *:hover {
-  transform: translateX(-5px) translateY(-59px) scale(1.08)
+  transform: translateX(-5px) translateY(-59px) scale(1.05)
     rotate(calc(-1 * var(--rott))) !important;
   margin: 0 -40px;
   z-index: 999999 !important;
@@ -158,15 +184,155 @@ ul#list > :nth-child(1) > :hover {
 
 /* This is the container of the Categories */
 #board {
-  background-color: #f0f0f0a8;
+  // background-color: #f0f0f0a8;
   align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
-  gap: var.$gap-grid;
+  // gap: var.$gap-grid;
   height: 100%;
-  padding: var.$spacing-md;
+  // padding: var.$spacing-md;
+  padding-top: 0rem !important;
   padding-right: 0 !important;
   padding-bottom: 19rem !important;
+  position: relative;
+  gap: calc(1.25rem * var(--z, 1)) !important;
+}
+.zoom-controls-wrapper {
+  position: sticky;
+  top: 0rem;
+  align-self: flex-end;
+  height: 0;
+  margin-right: 0.5rem;
+  padding-top: 1rem;
+  overflow: visible;
+  z-index: 20;
+}
+
+.zoom-controls {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 2.5rem;
+  border-radius: 999px;
+  pointer-events: auto;
+  background-color: #ffff;
+  padding: 1px;
+  box-shadow: 2px 5px 5px #0000001a;
+
+  button {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    cursor: pointer;
+    font-weight: 700;
+    color: #352466;
+
+    &:hover:not(:disabled) {
+      background: #d5c8eca9;
+    }
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+#board .category {
+  width: calc(15rem * var(--z, 1));
+  border-radius: calc(20px * var(--z, 1));
+
+  .header {
+    padding: calc(var.$spacing-md * var(--z, 1))
+      calc(var.$spacing-md * var(--z, 1)) calc(var.$spacing-sm * var(--z, 1))
+      calc(var.$spacing-xs * var(--z, 1));
+
+    h3 {
+      font-size: calc(1.125rem * var(--z, 1));
+    }
+  }
+
+  .material-symbols-outlined {
+    font-size: calc(24px * var(--z, 1));
+  }
+
+  ul {
+    gap: calc(var.$spacing-sm * var(--z, 1));
+    padding: calc(var.$spacing-xs * var(--z, 1));
+    min-height: calc(4rem * var(--z, 1));
+  }
+
+  &.minimized {
+    max-height: calc(20rem * var(--z, 1));
+
+    ul {
+      overflow-y: auto;
+
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb, #888888) transparent;
+
+      &::-webkit-scrollbar {
+        width: calc(6px * var(--z, 1));
+      }
+
+      &::-webkit-scrollbar-track {
+        background: transparent;
+        border-radius: calc(10px * var(--z, 1));
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb, #888);
+        border-radius: calc(10px * var(--z, 1));
+
+        &:hover {
+          background: var(--scrollbar-thumb-hover, #aaa);
+        }
+      }
+    }
+  }
+
+  .card.minimized {
+    max-width: calc(13.87rem * var(--z, 1));
+    border-radius: calc(15px * var(--z, 1));
+    padding-left: calc(5px * var(--z, 1));
+
+    h4 {
+      font-size: calc(1.125rem * var(--z, 1));
+      padding-left: calc(0.5rem * var(--z, 1));
+    }
+
+    p {
+      font-size: calc(1rem * var(--z, 1));
+    }
+
+    button {
+      height: calc(38px * var(--z, 1));
+    }
+  }
+
+  .card-count-footer {
+    width: calc(14rem * var(--z, 1));
+    padding: calc(0.5rem * var(--z, 1));
+    font-size: calc(1rem * var(--z, 1));
+    border-bottom-left-radius: calc(20px * var(--z, 1));
+    border-bottom-right-radius: calc(20px * var(--z, 1));
+  }
+
+  &.drop-to-create {
+    height: calc(14rem * var(--z, 1));
+    border-radius: calc(20px * var(--z, 1));
+
+    p {
+      font-size: calc(1rem * var(--z, 1));
+    }
+  }
+
+  .drop-to-add {
+    border-radius: calc(20px * var(--z, 1));
+  }
 }
 
 // clap animation
@@ -295,6 +461,15 @@ li.card {
     border-radius: 20px;
   }
 
+  &.dragging-overlay {
+    transform: scale(0.9) rotate(2deg);
+    transition: all 2.5s ease;
+    box-shadow:
+      0 0 0 1px #00000008,
+      0 2px 4px #0000000d,
+      3px 4px 15px 1px #00000024;
+  }
+
   &.minimized {
     border-radius: 15px;
     box-shadow: none;
@@ -313,6 +488,7 @@ li.card {
     text-align: start;
     justify-content: flex-start;
     align-items: center;
+    transition: all 0.2s ease-in-out;
 
     .titles p {
       margin-top: 0.5rem;
@@ -468,6 +644,7 @@ li.card {
     opacity: 0.8;
     position: absolute;
     z-index: 8;
+    transition: all 2.5s ease;
 
     img {
       height: auto;
@@ -477,7 +654,7 @@ li.card {
 
   &.drop-to-create {
     align-items: center;
-    border: 1px dashed #82828245;
+    border: 2px dashed #82828245;
     border-radius: 24px;
     box-shadow: none;
     display: flex;
@@ -602,7 +779,7 @@ li.card {
   top: 0;
   opacity: 0;
   position: absolute;
-  z-index: 0;
+  // z-index: 0;
 }
 
 .on-boarding-screen img {

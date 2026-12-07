@@ -1,48 +1,131 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import { DropTargetMonitor, useDrop } from "react-dnd";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useDndMonitor, useDroppable } from "@dnd-kit/core";
 import { useDispatch, useSelector } from "react-redux";
 import StateSchema from "reducers/StateSchema";
 import * as sortingBoardAction from "actions/sorting/sortingBoardAction";
 import { playSound } from "../../utils/audio/sounds";
 import GamifiedCardItem from "./GamifiedCardItem";
+import DragScrollButton from "./DragScrollButton";
 
 const GamifiedList: React.FC = () => {
   // State
   const unsortedCards = useSelector(
     (state: StateSchema) => state.sortingBoard.unsortedCards,
   );
-  const categories = useSelector(
-    (state: StateSchema) => state.sortingBoard.categories,
+  const searchQuery = useSelector((state: StateSchema) =>
+    state.sortingUi.cardSearchQuery.trim().toLowerCase(),
   );
   const sortType = useSelector(
     (state: StateSchema) => state.sortingUi?.sortType ?? "open",
   );
+  const visibleCards = unsortedCards
+    .map((card, index) => ({ card, index }))
+    .filter(
+      ({ card }) =>
+        !searchQuery ||
+        `${card.name} ${card.description ?? ""}`
+          .toLowerCase()
+          .includes(searchQuery),
+    );
 
   // Dispatch
   const dispatch = useDispatch();
 
-  const [{ isOver }, drop] = useDrop({
-    accept: "card-drag",
-    drop: (
-      item: { id: number; position: number },
-      monitor: DropTargetMonitor,
-    ) => {
-      // If the card is already in container
-      if (item.position === -1) return;
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+
+  const cardWidth = 165;
+  const overlap = -30;
+  const step = cardWidth + overlap;
+  const GAP = 30;
+
+  const getInsertIndex = (
+    activeRect?: Pick<DOMRect, "left" | "width" | "top" | "height"> | null,
+  ): number => {
+    const el = listRef.current;
+    if (!activeRect || !el) return unsortedCards.length;
+
+    const x =
+      activeRect.left +
+      activeRect.width / 2 -
+      el.getBoundingClientRect().left +
+      el.scrollLeft;
+
+    // Insert before the first card whose center is right of the cursor
+    const visibleIndex = Math.max(
+      0,
+      Math.min(visibleCards.length, Math.ceil((x - cardWidth / 2) / step)),
+    );
+    return visibleCards[visibleIndex]?.index ?? unsortedCards.length;
+  };
+
+  const isWithinCardRow = (
+    activeRect?: Pick<DOMRect, "top" | "height"> | null,
+  ): boolean => {
+    const list = listRef.current;
+    const cards = list?.querySelectorAll<HTMLLIElement>(".cards > .card");
+    if (!activeRect || !cards?.length) return false;
+
+    const cardRects = Array.from(cards, (card) => card.getBoundingClientRect());
+    const top = Math.min(...cardRects.map((rect) => rect.top));
+    const bottom = Math.max(...cardRects.map((rect) => rect.bottom));
+    const centerY = activeRect.top + activeRect.height / 2;
+    return centerY >= top && centerY <= bottom;
+  };
+
+  const { isOver, setNodeRef } = useDroppable({
+    id: "unsorted-list",
+    data: { type: "unsorted-list" },
+  });
+
+  useDndMonitor({
+    onDragMove: ({ active }) => {
+      if (active.data.current?.type !== "card") {
+        return;
+      }
+      const rect = active.rect.current.translated;
+      if (!isWithinCardRow(rect)) {
+        return;
+      }
+      const idx = getInsertIndex(rect);
+      setHoverIndex((prev) => (prev === idx ? prev : idx));
+    },
+    onDragEnd: ({ active, over }) => {
+      const data = active.data.current;
+      if (
+        data?.type !== "card" ||
+        typeof data.cardID !== "number" ||
+        typeof data.position !== "number" ||
+        over?.id !== "unsorted-list"
+      ) {
+        setHoverIndex(null);
+        return;
+      }
+
+      const toIndex = getInsertIndex(active.rect.current.translated);
+      setHoverIndex(null);
       playSound("play");
 
-      dispatch(
-        sortingBoardAction.removeCardFromCategory({
-          cardID: item.id,
-          categoryID: item.position,
-          preserve: sortType === "closed",
-        }),
-      );
+      if (data.position === -1) {
+        dispatch(
+          sortingBoardAction.reorderUnsortedCards({
+            cardID: data.cardID,
+            toIndex,
+          }),
+        );
+      } else {
+        dispatch(
+          sortingBoardAction.removeCardFromCategory({
+            cardID: data.cardID,
+            categoryID: data.position,
+            preserve: sortType === "closed",
+            insertAtIndex: toIndex,
+          }),
+        );
+      }
     },
-    collect: (monitor) => ({
-      isOver: monitor.isOver(),
-    }),
+    onDragCancel: () => setHoverIndex(null),
   });
 
   const [phase, setPhase] = useState("stacked");
@@ -50,7 +133,6 @@ const GamifiedList: React.FC = () => {
 
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
-  const listRef = useRef<HTMLUListElement | null>(null);
 
   const updateScrollButtons = () => {
     const container = listRef.current;
@@ -77,8 +159,16 @@ const GamifiedList: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    listRef.current?.scrollTo({ left: 0 });
     updateScrollButtons();
-  }, [unsortedCards, spread, phase]);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    updateScrollButtons();
+  }, [unsortedCards, visibleCards.length, spread, phase]);
+
+  const totalCards = unsortedCards.length;
+  const shadowSpreadDelay = totalCards * 30;
 
   const totalCards = unsortedCards.length;
   const shadowSpreadDelay = totalCards * 30;
@@ -135,11 +225,25 @@ const GamifiedList: React.FC = () => {
     });
   }
 
+  const setListRefs = useCallback(
+    (node: HTMLUListElement | null) => {
+      setNodeRef(node);
+      listRef.current = node;
+    },
+    [setNodeRef],
+  );
+
+  useEffect(() => {
+    if (!isOver) setHoverIndex(null);
+  }, [isOver]);
+
   return (
-    <>
+    <div className="list-wrapper">
       {canScrollLeft && (
-        <button
-          id="scroll-left"
+        <DragScrollButton
+          direction="left"
+          icon="keyboard_arrow_left"
+          listRef={listRef}
           onClick={() => scrollContainer(-300)}
           style={{
             position: "fixed",
@@ -160,19 +264,10 @@ const GamifiedList: React.FC = () => {
             pointerEvents: "auto",
             boxShadow: "0px 0px 20px 2px #63606048",
           }}
-        >
-          <span className="material-symbols-outlined">keyboard_arrow_left</span>
-        </button>
+        />
       )}
-      {/*  @ts-ignore */}
-      <ul
-        id="list"
-        ref={(node) => {
-          drop(node);
-          listRef.current = node;
-        }}
-      >
-        {unsortedCards.map((card, index) => {
+      <ul id="list" ref={setListRefs}>
+        {visibleCards.map(({ card, index }, visiblePos) => {
           const stackPos = STACK_POSITIONS[index % 10];
           const spread = getSpreadTransform(index);
 
@@ -182,9 +277,12 @@ const GamifiedList: React.FC = () => {
           const overlapPx = -30;
           const step = cardWidth + overlapPx;
 
-          const spreadOffsetX = index * step;
+          // const spreadOffsetX = index * step;
+          const gap = hoverIndex !== null && index >= hoverIndex ? GAP : 0;
+          const spreadOffsetX = visiblePos * step + gap;
 
           const spreadTransform = `translateX(${spreadOffsetX}px) translateY(${spread.ty}) rotate(${spread.rot})`;
+
           return (
             <div
               className={
@@ -202,7 +300,7 @@ const GamifiedList: React.FC = () => {
                 zIndex: hoveredId === card.id ? 9999999 : 9999 + index,
                 transform: isSpreading ? spreadTransform : stackTransform,
                 transition: isSpreading
-                  ? `transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) ${index * 25}ms,left 0.25s linear `
+                  ? `transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) ${index * 25}ms, left 0.25s linear `
                   : "none",
               }}
             >
@@ -219,8 +317,10 @@ const GamifiedList: React.FC = () => {
         })}
       </ul>
       {canScrollRight && (
-        <button
-          id="scroll-right"
+        <DragScrollButton
+          direction="right"
+          icon="keyboard_arrow_right"
+          listRef={listRef}
           onClick={() => scrollContainer(+300)}
           style={{
             position: "fixed",
@@ -241,13 +341,9 @@ const GamifiedList: React.FC = () => {
             pointerEvents: "auto",
             boxShadow: "0px 0px 20px 2px #63606048",
           }}
-        >
-          <span className="material-symbols-outlined">
-            keyboard_arrow_right
-          </span>
-        </button>
+        />
       )}
-    </>
+    </div>
   );
 };
 

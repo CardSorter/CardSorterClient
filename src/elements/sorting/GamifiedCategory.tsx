@@ -2,12 +2,13 @@ import React, {
   ChangeEvent,
   KeyboardEvent,
   MouseEvent,
+  useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { useDrop } from "react-dnd";
 import { useDispatch, useSelector } from "react-redux";
+import { createContext, useContext } from "react";
 
 import StateSchema from "reducers/StateSchema";
 import * as sortingBoardAction from "actions/sorting/sortingBoardAction";
@@ -16,6 +17,7 @@ import { useTranslations } from "next-intl";
 import * as uiActions from "actions/sorting/uiAction";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
+import { useDndContext } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import GamifiedCardItem from "./GamifiedCardItem";
@@ -26,9 +28,7 @@ interface CategoryProps {
   color?: string;
   cards: SortingCard[];
   predefined?: boolean;
-  insertAtIndex?: number;
   isOverlay?: boolean;
-  onSortAnimation?: () => void;
   innerRef?: (el: HTMLLIElement | null) => void;
 }
 
@@ -39,8 +39,6 @@ const GamifiedCategory: React.FC<CategoryProps> = ({
   cards,
   predefined,
   isOverlay,
-  insertAtIndex,
-  onSortAnimation,
   innerRef,
 }) => {
   const t = useTranslations("SortingPage");
@@ -122,9 +120,25 @@ const GamifiedCategory: React.FC<CategoryProps> = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id, disabled: !!isOverlay });
+    isOver,
+  } = useSortable({
+    id,
+    disabled: !!isOverlay,
+    data: { type: "category", categoryID: id },
+  });
+  const { active } = useDndContext();
+  const isCardOver = isOver && active?.data.current?.type === "card";
 
-  const rawTransform = CSS.Transform.toString(transform);
+  const BoardZoomContext = createContext(1);
+  const useBoardZoom = () => useContext(BoardZoomContext);
+
+  const zoom = useBoardZoom();
+
+  const scaledTransform = transform
+    ? { ...transform, x: transform.x / zoom, y: transform.y / zoom }
+    : null;
+
+  const rawTransform = CSS.Transform.toString(scaledTransform);
   const translateOnly = rawTransform
     ? rawTransform.replace(/scaleY\([^)]*\)/g, "")
     : undefined;
@@ -201,45 +215,16 @@ const GamifiedCategory: React.FC<CategoryProps> = ({
     return () => input.removeEventListener("change", setCategoryColor);
   }, []);
 
-  const [{ isOver }, drop] = useDrop(
-    () => ({
-      accept: "card-drag",
-      drop: (card: { id: number; position: number }) => {
-        // Remove card from any other category it may belong
-        if (card.position > -1) {
-          dispatch(
-            sortingBoardAction.removeCardFromCategory({
-              cardID: card.id,
-              categoryID: card.position,
-            }),
-          );
-        }
-
-        dispatch(
-          sortingBoardAction.addCardToCategory({
-            categoryID: id,
-            cardID: card.id,
-          }),
-        );
-        if (onSortAnimation) {
-          onSortAnimation();
-        }
-      },
-      collect: (monitor) => ({
-        isOver: monitor.isOver(),
-      }),
-    }),
-    [id],
+  const setRefs = useCallback(
+    (el: HTMLLIElement | null) => {
+      setNodeRef(el);
+      innerRef?.(el);
+    },
+    [setNodeRef, innerRef],
   );
 
-  const setRefs = (el: HTMLLIElement | null) => {
-    setNodeRef(el);
-    drop(el);
-    if (innerRef) innerRef(el);
-  };
-
   let classString = "category";
-  if (isOver) {
+  if (isCardOver) {
     classString += " max-height";
   }
   if (isMinimized) {
@@ -285,12 +270,24 @@ const GamifiedCategory: React.FC<CategoryProps> = ({
             </IconButton>
           </div>
         ) : (
-          <h3 onClick={onTitleClick} title={title}>
-            {title || t("click to rename")}
-          </h3>
+          <>
+            <h3 onClick={onTitleClick} title={title}>
+              {title || t("click to rename")}
+            </h3>
+            <IconButton
+              aria-label={isMinimized ? "Expand category" : "Collapse category"}
+              onClick={onMinimized}
+              className="minimize"
+              size="small"
+            >
+              <span className="material-symbols-outlined">
+                {isMinimized ? "expand_content" : "collapse_content"}
+              </span>
+            </IconButton>
+          </>
         )}
       </div>
-      {isOver && (
+      {isCardOver && (
         <div className="drop-to-add">
           <span className="material-symbols-outlined">add</span>
           <p>{t("drop to add")}</p>

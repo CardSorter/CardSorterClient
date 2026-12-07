@@ -35,6 +35,7 @@
     "log out": "Log out"
   },
   "SortingHeader": {
+    "search cards": "Search cards...",
     "show all": "Show remaining cards",
     "show description": "Show Description",
     "add comment": "Add a comment",
@@ -208,7 +209,9 @@
     "confirm cancellation": "confirm cancellation",
     "yes": "Yes",
     "no": "No",
-    "are you sure you want to discard changes": "Are you sure you want to discard changes?"
+    "are you sure you want to discard changes": "Are you sure you want to discard changes?",
+    "button start": "Start Sorting",
+    "button continue": "Continue Sorting"
   },
   "SettingsPage": {
     "title": "Edit profile",
