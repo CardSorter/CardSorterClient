@@ -1,3 +1,6 @@
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
+permissions:
+  '@reduxjs/toolkit':
+    skills: false
