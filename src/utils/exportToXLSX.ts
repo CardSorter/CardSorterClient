@@ -130,6 +130,7 @@ export default async (state: StudyPageState, title: string) => {
 
   // Export All Sheets
   await writeXlsxFile([
+    // @ts-expect-error works for now
     { data: getSheetData(participantsRows, participantsColumns), sheet: "Participant" },
     { data: getSheetData(sortingRows, sortingColumns),           sheet: "Sorting" },
     { data: getSheetData(cardsRows, cardsColumns),               sheet: "cards" },

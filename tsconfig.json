@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": "./src",
     "target": "es2016", /* Set the JavaScript language version for emitted JavaScript and include compatible library declarations. */
     "lib": [
       "dom",
@@ -10,6 +9,9 @@
     "jsx": "react-jsx", /* Specify what JSX code is generated. */ // "experimentalDecorators": true,                   /* Enable experimental support for legacy experimental decorators. */
     "module": "esnext", /* Specify what module code is generated. */ // "rootDir": "./",                                  /* Specify the root folder within your source files. */
     "moduleResolution": "bundler", /* Specify how TypeScript looks up a file from a given module specifier. */ // "baseUrl": "./",                                  /* Specify the base directory to resolve non-relative module names. */
+    "paths": {
+      "*": ["./src/*"]
+    },
     "resolveJsonModule": true, /* Enable importing .json files. */ // "allowArbitraryExtensions": true,                 /* Enable importing files with any extension, provided a declaration file is present. */
     "allowJs": true, /* Allow JavaScript files to be a part of your program. Use the 'checkJS' option to get errors from these files. */ // "checkJs": true,                                  /* Enable error reporting in type-checked JavaScript files. */
     "noEmit": true, /* Disable emitting files from a compilation. */ // "outFile": "./",                                  /* Specify a file that bundles all outputs into one JavaScript file. If 'declaration' is true, also designates a file that bundles all .d.ts output. */
