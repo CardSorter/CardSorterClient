@@ -5,6 +5,7 @@ import Category from "./Category";
 import { useDispatch, useSelector } from "react-redux";
 import StateSchema from "reducers/StateSchema";
 import * as sortingBoardAction from "actions/sorting/sortingBoardAction";
+import * as uiAction from "actions/sorting/uiAction";
 import { useTranslations } from "next-intl";
 import { sort } from "d3";
 
@@ -77,8 +78,14 @@ const Board = () => {
   });
 
   return (
-    // @ts-ignore
-    <div id="board" ref={dropRef} className="category-board">
+    <div
+      id="board"
+      ref={(node) => {
+        dropRef(node);
+      }}
+      className="category-board"
+      onClick={() => dispatch(uiAction.setCardSearchQuery(""))}
+    >
       {Object.values(categories).map((category) => (
         <Category
           key={"k" + category.id}

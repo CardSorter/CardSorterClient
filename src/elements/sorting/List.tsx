@@ -10,6 +10,9 @@ const List: React.FC = () => {
   const unsortedCards = useSelector(
     (state: StateSchema) => state.sortingBoard.unsortedCards,
   );
+  const searchQuery = useSelector((state: StateSchema) =>
+    state.sortingUi.cardSearchQuery.trim().toLowerCase(),
+  );
   const categories = useSelector(
     (state: StateSchema) => state.sortingBoard.categories,
   );
@@ -17,6 +20,15 @@ const List: React.FC = () => {
     (state: StateSchema) => state.sortingUi?.sortType ?? "open",
   );
 
+  const visibleCards = unsortedCards
+    .map((card) => ({ card }))
+    .filter(
+      ({ card }) =>
+        !searchQuery ||
+        `${card.name} ${card.description ?? ""}`
+          .toLowerCase()
+          .includes(searchQuery),
+    );
   // Dispatch
   const dispatch = useDispatch();
 
@@ -45,7 +57,7 @@ const List: React.FC = () => {
   return (
     //@ts-ignore
     <ul id="list" ref={drop}>
-      {unsortedCards.map((card) => (
+      {visibleCards.map(({ card }) => (
         <CardItem
           key={card.id}
           id={card.id}

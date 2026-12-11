@@ -5,6 +5,8 @@ import * as uiAction from "actions/sorting/uiAction";
 import { useTranslations } from "next-intl";
 import Button from "@mui/material/Button";
 import styles from "./SortingHeader.module.scss";
+import TextField from "@mui/material/TextField";
+import { InputAdornment } from "@mui/material";
 
 const SortingHeader = () => {
   const t = useTranslations("SortingHeader");
@@ -18,6 +20,9 @@ const SortingHeader = () => {
   );
   const userComment = useSelector(
     (state: StateSchema) => state.sortingUi.userComment,
+  );
+  const cardSearchQuery = useSelector(
+    (state: StateSchema) => state.sortingUi.cardSearchQuery,
   );
 
   // Dispatch
@@ -104,6 +109,26 @@ const SortingHeader = () => {
       </div>
       <h1 className={styles.logo}>Card Sorter</h1>
       <div className={styles.btnContainer}>
+        <TextField
+          size="small"
+          type="search"
+          value={cardSearchQuery}
+          placeholder={t("search cards")}
+          slotProps={{
+            htmlInput: { "aria-label": t("search cards") },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <span className="material-symbols-outlined">search</span>
+                </InputAdornment>
+              ),
+            },
+          }}
+          sx={{ width: 220 }}
+          onChange={(event) =>
+            dispatch(uiAction.setCardSearchQuery(event.target.value))
+          }
+        />
         <Button variant="outlined" onClick={onCommentClick}>
           {t("add comment")}
         </Button>
