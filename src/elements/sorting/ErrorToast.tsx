@@ -4,9 +4,10 @@ import * as uiAction from "../../actions/sorting/uiAction";
 
 interface ErrorToastProps {
   message: string | undefined;
+  type?: "error" | "success";
 }
 
-const ErrorToast: React.FC<ErrorToastProps> = ({ message }) => {
+const ErrorToast: React.FC<ErrorToastProps> = ({ message, type = "error" }) => {
 
   // Dispatch
   const dispatch = useDispatch();
@@ -22,7 +23,7 @@ const ErrorToast: React.FC<ErrorToastProps> = ({ message }) => {
   }, []);
 
   return (
-    <div className="toast">
+    <div className={`toast${type === "success" ? " toast-success" : ""}`}>
       {message}
     </div>
   );

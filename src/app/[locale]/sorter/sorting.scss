@@ -1010,13 +1010,17 @@ li.card {
   animation-timing-function: ease-out;
   position: fixed;
   bottom: 120px;
-  left: 40%;
+  left: 45%;
   background-color: #dc0f0f;
   color: #fff;
   padding: 20px 30px;
   border-radius: 12px;
   box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
   z-index: 1000;
+}
+
+.toast.toast-success {
+  background-color: #31a03c;
 }
 
 .toast.show {

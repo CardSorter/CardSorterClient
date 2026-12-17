@@ -174,7 +174,9 @@ export default function page() {
         />
       )}
 
-      {commentSaved && <ErrorToast message={t("comment saved")} />}
+      {commentSaved && (
+        <ErrorToast message={t("comment saved")} type="success" />
+      )}
     </>
   );
 }
