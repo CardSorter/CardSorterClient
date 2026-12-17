@@ -31,12 +31,13 @@ ul#list {
 
 /* This is the container of the Categories */
 #board {
-  width: 90%;
+  width: 99%;
   align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
   gap: var.$gap-grid;
   height: 100%;
+  max-height: 83dvh;
   padding: var.$spacing-md;
   padding-right: 0 !important;
   overflow-y: auto;
@@ -119,7 +120,7 @@ li.card {
   display: flex;
   flex-direction: column;
   position: relative;
-  width: 20rem;
+  width: 18rem;
 
   &.max-height {
     height: min(25rem, auto);
